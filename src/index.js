@@ -1,0 +1,322 @@
+import { adminPage, loginPage } from "./admin-html.js";
+
+const SESSION_COOKIE = "galerie_admin";
+const SESSION_DAYS = 7;
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const method = request.method;
+
+    try {
+      // ---------- Öffentliche API ----------
+      if (pathname === "/api/paintings" && method === "GET") return listPublic(env);
+      if (pathname === "/api/checkout" && method === "POST") return checkout(request, env, url);
+      if (pathname === "/api/stripe-webhook" && method === "POST") return stripeWebhook(request, env);
+      if (pathname.startsWith("/img/") && method === "GET") return serveImage(pathname, env);
+
+      // ---------- Admin: Login ----------
+      if (pathname === "/admin/login" && method === "POST") return login(request, env);
+      if (pathname === "/admin/logout") return logout();
+
+      if (pathname === "/admin" || pathname === "/admin/") {
+        const ok = await isAuthed(request, env);
+        return html(ok ? adminPage(env) : loginPage(env, url.searchParams.has("fehler")));
+      }
+
+      // ---------- Admin-API (nur eingeloggt) ----------
+      if (pathname.startsWith("/api/admin/")) {
+        if (!(await isAuthed(request, env))) return json({ error: "Nicht angemeldet" }, 401);
+        return adminApi(request, env, pathname, method);
+      }
+
+      if (pathname.startsWith("/admin")) return new Response("Nicht gefunden", { status: 404 });
+
+      return env.ASSETS.fetch(request);
+    } catch (err) {
+      console.error(err);
+      return json({ error: "Interner Fehler" }, 500);
+    }
+  },
+};
+
+/* ===================== Öffentlich ===================== */
+
+async function listPublic(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, title, description, technique, size, price_cents, image_key, image_url, sold, created_at
+       FROM paintings ORDER BY created_at DESC, id DESC`
+  ).all();
+  return json(results.map(toPublic), 200, { "Cache-Control": "no-store" });
+}
+
+function toPublic(p) {
+  return {
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    technique: p.technique,
+    size: p.size,
+    price_cents: p.price_cents,
+    sold: !!p.sold,
+    image: p.image_key ? `/img/${p.image_key}` : p.image_url,
+    created_at: p.created_at,
+  };
+}
+
+async function serveImage(pathname, env) {
+  const key = decodeURIComponent(pathname.slice("/img/".length));
+  if (!/^[a-zA-Z0-9._-]+$/.test(key)) return new Response("Ungültig", { status: 400 });
+  const obj = await env.IMAGES.get(key);
+  if (!obj) return new Response("Nicht gefunden", { status: 404 });
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set("etag", obj.httpEtag);
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  return new Response(obj.body, { headers });
+}
+
+/* ===================== Stripe ===================== */
+
+async function checkout(request, env, url) {
+  if (!env.STRIPE_SECRET_KEY) {
+    return json({ error: "Die Online-Bezahlung ist noch nicht eingerichtet." }, 503);
+  }
+  const { id } = await request.json().catch(() => ({}));
+  const p = await env.DB.prepare("SELECT * FROM paintings WHERE id = ?").bind(Number(id)).first();
+  if (!p) return json({ error: "Bild nicht gefunden" }, 404);
+  if (p.sold) return json({ error: "Dieses Bild ist leider schon verkauft." }, 409);
+
+  const origin = url.origin;
+  const imageUrl = origin + (p.image_key ? `/img/${p.image_key}` : p.image_url);
+  const countries = (env.SHIPPING_COUNTRIES || "DE").split(",").map((s) => s.trim());
+
+  const form = new URLSearchParams();
+  form.set("mode", "payment");
+  form.set("locale", "de");
+  form.set("success_url", `${origin}/?danke=${p.id}`);
+  form.set("cancel_url", `${origin}/?bild=${p.id}`);
+  form.set("line_items[0][quantity]", "1");
+  form.set("line_items[0][price_data][currency]", "eur");
+  form.set("line_items[0][price_data][unit_amount]", String(p.price_cents));
+  form.set("line_items[0][price_data][product_data][name]", p.title);
+  if (p.description) form.set("line_items[0][price_data][product_data][description]", p.description.slice(0, 500));
+  if (!imageUrl.endsWith(".svg")) form.set("line_items[0][price_data][product_data][images][0]", imageUrl);
+  countries.forEach((c, i) => form.set(`shipping_address_collection[allowed_countries][${i}]`, c));
+  form.set("phone_number_collection[enabled]", "true");
+  form.set("metadata[painting_id]", String(p.id));
+  form.set("payment_intent_data[metadata][painting_id]", String(p.id));
+  // Checkout läuft nach 30 Minuten ab – verhindert lange "Reservierungen"
+  form.set("expires_at", String(Math.floor(Date.now() / 1000) + 30 * 60));
+
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: form,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    console.error("Stripe-Fehler", data);
+    return json({ error: "Bezahlung konnte nicht gestartet werden." }, 502);
+  }
+  return json({ url: data.url });
+}
+
+async function stripeWebhook(request, env) {
+  const body = await request.text();
+  const sig = request.headers.get("Stripe-Signature") || "";
+  if (!env.STRIPE_WEBHOOK_SECRET || !(await verifyStripe(body, sig, env.STRIPE_WEBHOOK_SECRET))) {
+    return new Response("Signatur ungültig", { status: 400 });
+  }
+  const event = JSON.parse(body);
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    const s = event.data.object;
+    const paid = s.payment_status === "paid" || event.type === "checkout.session.async_payment_succeeded";
+    const id = Number(s.metadata?.painting_id);
+    if (paid && id) await env.DB.prepare("UPDATE paintings SET sold = 1 WHERE id = ?").bind(id).run();
+  }
+  return new Response("ok");
+}
+
+async function verifyStripe(payload, header, secret) {
+  const parts = Object.fromEntries(
+    header.split(",").map((kv) => {
+      const i = kv.indexOf("=");
+      return [kv.slice(0, i), kv.slice(i + 1)];
+    })
+  );
+  const t = parts.t;
+  const v1s = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
+  if (!t || !v1s.length) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // max. 5 Minuten alt
+  const expected = await hmacHex(secret, `${t}.${payload}`);
+  return v1s.some((v) => safeEqual(v, expected));
+}
+
+/* ===================== Admin ===================== */
+
+async function adminApi(request, env, pathname, method) {
+  if (pathname === "/api/admin/paintings" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT * FROM paintings ORDER BY created_at DESC, id DESC"
+    ).all();
+    return json(results.map(toPublic));
+  }
+
+  if (pathname === "/api/admin/paintings" && method === "POST") {
+    const fd = await request.formData();
+    const file = fd.get("image");
+    const title = String(fd.get("title") || "").trim();
+    const price = parsePrice(fd.get("price"));
+    if (!title) return json({ error: "Titel fehlt" }, 400);
+    if (price === null) return json({ error: "Preis ungültig" }, 400);
+    if (!file || typeof file === "string" || !file.size) return json({ error: "Bild fehlt" }, 400);
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return json({ error: "Nur JPG, PNG oder WebP" }, 400);
+    if (file.size > 15 * 1024 * 1024) return json({ error: "Bild zu groß (max. 15 MB)" }, 400);
+
+    const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
+    const key = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    await env.IMAGES.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+
+    const row = await env.DB.prepare(
+      `INSERT INTO paintings (title, description, technique, size, price_cents, image_key)
+       VALUES (?, ?, ?, ?, ?, ?) RETURNING *`
+    )
+      .bind(
+        title,
+        String(fd.get("description") || "").trim(),
+        String(fd.get("technique") || "").trim(),
+        String(fd.get("size") || "").trim(),
+        price,
+        key
+      )
+      .first();
+    return json(toPublic(row), 201);
+  }
+
+  const m = pathname.match(/^\/api\/admin\/paintings\/(\d+)$/);
+  if (m) {
+    const id = Number(m[1]);
+    const p = await env.DB.prepare("SELECT * FROM paintings WHERE id = ?").bind(id).first();
+    if (!p) return json({ error: "Nicht gefunden" }, 404);
+
+    if (method === "DELETE") {
+      if (p.image_key) await env.IMAGES.delete(p.image_key);
+      await env.DB.prepare("DELETE FROM paintings WHERE id = ?").bind(id).run();
+      return json({ ok: true });
+    }
+
+    if (method === "PATCH") {
+      const b = await request.json().catch(() => ({}));
+      const f = {
+        title: b.title !== undefined ? String(b.title).trim() : p.title,
+        description: b.description !== undefined ? String(b.description).trim() : p.description,
+        technique: b.technique !== undefined ? String(b.technique).trim() : p.technique,
+        size: b.size !== undefined ? String(b.size).trim() : p.size,
+        price_cents: b.price !== undefined ? parsePrice(b.price) : p.price_cents,
+        sold: b.sold !== undefined ? (b.sold ? 1 : 0) : p.sold,
+      };
+      if (!f.title) return json({ error: "Titel fehlt" }, 400);
+      if (f.price_cents === null) return json({ error: "Preis ungültig" }, 400);
+      const row = await env.DB.prepare(
+        `UPDATE paintings SET title=?, description=?, technique=?, size=?, price_cents=?, sold=?
+          WHERE id=? RETURNING *`
+      )
+        .bind(f.title, f.description, f.technique, f.size, f.price_cents, f.sold, id)
+        .first();
+      return json(toPublic(row));
+    }
+  }
+
+  return json({ error: "Nicht gefunden" }, 404);
+}
+
+function parsePrice(v) {
+  const n = Number(String(v ?? "").replace(/\s|€/g, "").replace(",", "."));
+  if (!Number.isFinite(n) || n < 1 || n > 100000) return null;
+  return Math.round(n * 100);
+}
+
+/* ===================== Login / Session ===================== */
+
+async function login(request, env) {
+  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) {
+    return new Response("ADMIN_PASSWORD und SESSION_SECRET sind nicht gesetzt.", { status: 500 });
+  }
+  const fd = await request.formData();
+  const pw = String(fd.get("password") || "");
+  // kleine Bremse gegen Durchprobieren
+  await new Promise((r) => setTimeout(r, 600));
+  const a = await hmacHex(env.SESSION_SECRET, pw);
+  const b = await hmacHex(env.SESSION_SECRET, env.ADMIN_PASSWORD);
+  if (!safeEqual(a, b)) return redirect("/admin?fehler");
+
+  const exp = Date.now() + SESSION_DAYS * 864e5;
+  const token = `${exp}.${await hmacHex(env.SESSION_SECRET, `admin.${exp}`)}`;
+  return redirect("/admin", {
+    "Set-Cookie": `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`,
+  });
+}
+
+function logout() {
+  return redirect("/admin", {
+    "Set-Cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`,
+  });
+}
+
+async function isAuthed(request, env) {
+  if (!env.SESSION_SECRET) return false;
+  const cookie = request.headers.get("Cookie") || "";
+  const m = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+  if (!m) return false;
+  const [exp, sig] = m[1].split(".");
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  return safeEqual(sig, await hmacHex(env.SESSION_SECRET, `admin.${exp}`));
+}
+
+/* ===================== Helfer ===================== */
+
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...extra },
+  });
+}
+
+function html(body) {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Frame-Options": "DENY",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+function redirect(to, headers = {}) {
+  return new Response(null, { status: 303, headers: { Location: to, ...headers } });
+}

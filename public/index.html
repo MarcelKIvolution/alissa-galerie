@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Alissa Mämpel · Malerei</title>
+  <meta name="description" content="Originale Gemälde von Alissa Mämpel – direkt online kaufen.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site">
+    <a href="/" class="brand">
+      <span class="name">Alissa Mämpel</span>
+      <span class="sub">Malerei</span>
+    </a>
+    <nav><a href="#galerie">Galerie</a><a href="#ueber">Über mich</a></nav>
+  </header>
+
+  <section class="intro">
+    <p>Originale, Unikate, mit Liebe gemalt.<br>Jedes Bild gibt es genau einmal.</p>
+  </section>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <main id="galerie" class="grid" aria-live="polite">
+    <p class="loading">Bilder werden geladen …</p>
+  </main>
+
+  <section id="ueber" class="about">
+    <h2>Über mich</h2>
+    <p>Hier stellt sich Alissa kurz vor – was sie malt, womit sie malt und was sie inspiriert.</p>
+  </section>
+
+  <footer class="site">
+    <span>© <span id="year"></span> Alissa Mämpel</span>
+    <nav><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/widerruf.html">Widerruf</a><a href="/agb.html">AGB &amp; Versand</a></nav>
+  </footer>
+
+  <dialog id="detail" class="detail">
+    <button class="close" aria-label="Schließen">×</button>
+    <div class="detail-inner">
+      <div class="detail-img"><img alt=""></div>
+      <div class="detail-info">
+        <h2 class="d-title"></h2>
+        <p class="d-meta"></p>
+        <p class="d-desc"></p>
+        <p class="d-price"></p>
+        <button class="buy">Jetzt kaufen</button>
+        <p class="d-hint">Sichere Bezahlung per Karte, Apple Pay, Google Pay u. a. · Versand gut verpackt</p>
+        <p class="d-err" hidden></p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

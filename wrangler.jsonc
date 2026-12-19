@@ -1,0 +1,51 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "alissa-galerie",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	// Statische Dateien (Galerie, CSS, JS, Dummy-Bilder)
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		// Diese Pfade laufen immer zuerst durch den Worker (Schutz von /admin, API, Bilder aus R2)
+		"run_worker_first": [
+			"/admin",
+			"/admin/*",
+			"/api/*",
+			"/img/*"
+		]
+	},
+	// Datenbank für Bildinfos (Titel, Beschreibung, Preis, verkauft ja/nein)
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "alissa-galerie",
+			"database_id": "4df110b1-8bfb-4c87-ab9d-6436d92da912",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Speicher für hochgeladene Bilder
+	"r2_buckets": [
+		{
+			"binding": "IMAGES",
+			"bucket_name": "alissa-galerie-bilder"
+		}
+	],
+	"vars": {
+		"SITE_NAME": "Alissa Mämpel",
+		"SHIPPING_COUNTRIES": "DE,AT,CH"
+	},
+	"routes": [
+		{
+			"pattern": "alissamaempel.com",
+			"custom_domain": true
+		},
+		{
+			"pattern": "www.alissamaempel.com",
+			"custom_domain": true
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}

@@ -1,0 +1,22 @@
+-- 20 Dummy-Bilder (im Admin-Portal löschbar)
+INSERT INTO paintings (title, description, technique, size, price_cents, image_url, created_at) VALUES
+('Dummy 01 – Abendrot','Platzhalterbild 1. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','70 × 50 cm',34000,'/dummy/01.svg','2026-12-01T08:00:00.000Z'),
+('Dummy 02 – Stille See','Platzhalterbild 2. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Öl auf Leinwand','60 × 60 cm',18000,'/dummy/02.svg','2026-12-01T11:00:00.000Z'),
+('Dummy 03 – Morgenlicht','Platzhalterbild 3. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 40 cm',34000,'/dummy/03.svg','2026-12-01T14:00:00.000Z'),
+('Dummy 04 – Herbstwald','Platzhalterbild 4. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 50 cm',34000,'/dummy/04.svg','2026-12-01T17:00:00.000Z'),
+('Dummy 05 – Blaue Stunde','Platzhalterbild 5. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Mischtechnik auf Leinwand','40 × 40 cm',34000,'/dummy/05.svg','2026-12-02T08:00:00.000Z'),
+('Dummy 06 – Rosenduft','Platzhalterbild 6. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Mischtechnik auf Leinwand','60 × 80 cm',22000,'/dummy/06.svg','2026-12-02T11:00:00.000Z'),
+('Dummy 07 – Sommerwiese','Platzhalterbild 7. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','30 × 40 cm',22000,'/dummy/07.svg','2026-12-02T14:00:00.000Z'),
+('Dummy 08 – Nachthimmel','Platzhalterbild 8. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','30 × 40 cm',12000,'/dummy/08.svg','2026-12-02T17:00:00.000Z'),
+('Dummy 09 – Waldrand','Platzhalterbild 9. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Aquarell auf Papier','30 × 40 cm',45000,'/dummy/09.svg','2026-12-03T08:00:00.000Z'),
+('Dummy 10 – Meeresbrise','Platzhalterbild 10. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','30 × 40 cm',9000,'/dummy/10.svg','2026-12-03T11:00:00.000Z'),
+('Dummy 11 – Feuerspiel','Platzhalterbild 11. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Aquarell auf Papier','60 × 60 cm',15000,'/dummy/11.svg','2026-12-03T14:00:00.000Z'),
+('Dummy 12 – Nebelmorgen','Platzhalterbild 12. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 40 cm',39000,'/dummy/12.svg','2026-12-03T17:00:00.000Z'),
+('Dummy 13 – Lichtung','Platzhalterbild 13. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Mischtechnik auf Leinwand','40 × 50 cm',12000,'/dummy/13.svg','2026-12-04T08:00:00.000Z'),
+('Dummy 14 – Farbenrausch','Platzhalterbild 14. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 50 cm',25000,'/dummy/14.svg','2026-12-04T11:00:00.000Z'),
+('Dummy 15 – Wintertraum','Platzhalterbild 15. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Mischtechnik auf Leinwand','40 × 40 cm',22000,'/dummy/15.svg','2026-12-04T14:00:00.000Z'),
+('Dummy 16 – Sonnenfeld','Platzhalterbild 16. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 50 cm',29000,'/dummy/16.svg','2026-12-04T17:00:00.000Z'),
+('Dummy 17 – Tiefe','Platzhalterbild 17. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 40 cm',34000,'/dummy/17.svg','2026-12-05T08:00:00.000Z'),
+('Dummy 18 – Leichtigkeit','Platzhalterbild 18. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Aquarell auf Papier','50 × 70 cm',25000,'/dummy/18.svg','2026-12-05T11:00:00.000Z'),
+('Dummy 19 – Aufbruch','Platzhalterbild 19. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Mischtechnik auf Leinwand','40 × 40 cm',12000,'/dummy/19.svg','2026-12-05T14:00:00.000Z'),
+('Dummy 20 – Heimweh','Platzhalterbild 20. Hier steht später die Beschreibung des Bildes – Idee, Stimmung, Entstehung.','Acryl auf Leinwand','40 × 50 cm',25000,'/dummy/20.svg','2026-12-05T17:00:00.000Z');
