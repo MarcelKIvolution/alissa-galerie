@@ -11,13 +11,13 @@ export default {
 
     try {
       // ---------- Öffentliche API ----------
-      if (pathname === "/api/paintings" && method === "GET") return listPublic(env);
-      if (pathname === "/api/checkout" && method === "POST") return checkout(request, env, url);
-      if (pathname === "/api/stripe-webhook" && method === "POST") return stripeWebhook(request, env);
-      if (pathname.startsWith("/img/") && method === "GET") return serveImage(pathname, env);
+      if (pathname === "/api/paintings" && method === "GET") return await listPublic(env);
+      if (pathname === "/api/checkout" && method === "POST") return await checkout(request, env, url);
+      if (pathname === "/api/stripe-webhook" && method === "POST") return await stripeWebhook(request, env);
+      if (pathname.startsWith("/img/") && method === "GET") return await serveImage(pathname, env);
 
       // ---------- Admin: Login ----------
-      if (pathname === "/admin/login" && method === "POST") return login(request, env);
+      if (pathname === "/admin/login" && method === "POST") return await login(request, env);
       if (pathname === "/admin/logout") return logout();
 
       if (pathname === "/admin" || pathname === "/admin/") {
@@ -28,7 +28,7 @@ export default {
       // ---------- Admin-API (nur eingeloggt) ----------
       if (pathname.startsWith("/api/admin/")) {
         if (!(await isAuthed(request, env))) return json({ error: "Nicht angemeldet" }, 401);
-        return adminApi(request, env, pathname, method);
+        return await adminApi(request, env, pathname, method);
       }
 
       if (pathname.startsWith("/admin")) return new Response("Nicht gefunden", { status: 404 });
@@ -36,7 +36,7 @@ export default {
       return env.ASSETS.fetch(request);
     } catch (err) {
       console.error(err);
-      return json({ error: "Interner Fehler" }, 500);
+      return json({ error: "Interner Fehler: " + (err?.message || err) }, 500);
     }
   },
 };
@@ -113,15 +113,15 @@ async function checkout(request, env, url) {
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      Authorization: `Bearer ${String(env.STRIPE_SECRET_KEY).trim()}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: form,
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    console.error("Stripe-Fehler", data);
-    return json({ error: "Bezahlung konnte nicht gestartet werden." }, 502);
+    console.error("Stripe-Fehler", JSON.stringify(data));
+    return json({ error: "Bezahlung konnte nicht gestartet werden: " + (data.error?.message || res.status) }, 502);
   }
   return json({ url: data.url });
 }
@@ -129,7 +129,7 @@ async function checkout(request, env, url) {
 async function stripeWebhook(request, env) {
   const body = await request.text();
   const sig = request.headers.get("Stripe-Signature") || "";
-  if (!env.STRIPE_WEBHOOK_SECRET || !(await verifyStripe(body, sig, env.STRIPE_WEBHOOK_SECRET))) {
+  if (!env.STRIPE_WEBHOOK_SECRET || !(await verifyStripe(body, sig, String(env.STRIPE_WEBHOOK_SECRET).trim()))) {
     return new Response("Signatur ungültig", { status: 400 });
   }
   const event = JSON.parse(body);

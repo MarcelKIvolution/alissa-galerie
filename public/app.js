@@ -89,7 +89,7 @@ dlg.querySelector(".buy").onclick = async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: current.id }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({ error: `Serverfehler (${res.status})` }));
     if (!res.ok) throw new Error(data.error || "Fehler");
     location.href = data.url;
   } catch (e) {
