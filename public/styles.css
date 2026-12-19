@@ -81,3 +81,23 @@ footer.site nav { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 .legal { max-width: 46rem; padding: 1rem var(--pad) 4rem; }
 .legal h1 { font-family: var(--serif); font-weight: 500; }
 .legal .todo { background: #fff4d6; border: 1px solid #f0dc9c; padding: .8rem 1rem; border-radius: 10px; }
+
+/* Rechtstexte & Widerruf */
+.legal { max-width: 48rem; }
+.legal h2 { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; margin: 2rem 0 .5rem; }
+.legal p, .legal li { color: #33302b; }
+.legal .meta { color: var(--muted); font-size: .9rem; }
+.legal .note { background: #f1ebe2; border: 1px solid var(--line); padding: .9rem 1.1rem; border-radius: 10px; }
+.legal .form-box { border: 1px solid var(--line); padding: .5rem 1.2rem; border-radius: 10px; background: #fff; }
+.wform { display: flex; flex-direction: column; max-width: 32rem; margin-top: 1.5rem; }
+.wform label { font-size: .9rem; color: var(--muted); margin: 1rem 0 .35rem; }
+.wform input, .wform textarea { font: inherit; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.wform input:focus, .wform textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wform .buy { margin-top: 1.6rem; align-self: flex-start; }
+.wform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.w-err { color: #b3261e; }
+footer.site .withdraw { font-weight: 600; color: var(--ink); }
+.d-legal { font-size: .78rem; color: var(--muted); margin: .6rem 0 0; }
+.d-legal a { color: inherit; }
+.intro .intro-sub { font-family: var(--sans); font-size: .95rem; margin-top: .8rem; max-width: none; }
+.d-legal.d-tax { margin: -.4rem 0 1rem; }

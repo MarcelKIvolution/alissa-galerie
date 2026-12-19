@@ -57,6 +57,7 @@ function open(id, push = true) {
   buy.disabled = p.sold;
   buy.textContent = p.sold ? "Leider schon vergeben" : "Jetzt kaufen";
   dlg.querySelector(".d-hint").hidden = p.sold;
+  dlg.querySelector(".d-tax").hidden = p.sold;
   dlg.querySelector(".d-err").hidden = true;
   if (push) history.pushState(null, "", `?bild=${p.id}`);
   if (!dlg.open) dlg.showModal();
