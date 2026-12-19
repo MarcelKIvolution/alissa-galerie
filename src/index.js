@@ -83,6 +83,10 @@ async function checkout(request, env, url) {
   if (!env.STRIPE_SECRET_KEY) {
     return json({ error: "Die Online-Bezahlung ist noch nicht eingerichtet." }, 503);
   }
+  const sk = String(env.STRIPE_SECRET_KEY).trim();
+  if (!/^(sk|rk)_(test|live)_[A-Za-z0-9]{20,}$/.test(sk)) {
+    return json({ error: `Stripe-Schlüssel ungültig (Länge ${sk.length}, beginnt mit "${sk.slice(0, 8)}"). Bitte den vollständigen Geheimschlüssel neu hinterlegen.` }, 500);
+  }
   const { id } = await request.json().catch(() => ({}));
   const p = await env.DB.prepare("SELECT * FROM paintings WHERE id = ?").bind(Number(id)).first();
   if (!p) return json({ error: "Bild nicht gefunden" }, 404);
@@ -113,7 +117,7 @@ async function checkout(request, env, url) {
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${String(env.STRIPE_SECRET_KEY).trim()}`,
+      Authorization: `Bearer ${sk}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: form,
