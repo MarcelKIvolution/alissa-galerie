@@ -107,8 +107,8 @@ async function checkout(request, env, url) {
   form.set("phone_number_collection[enabled]", "true");
   form.set("metadata[painting_id]", String(p.id));
   form.set("payment_intent_data[metadata][painting_id]", String(p.id));
-  // Checkout läuft nach 30 Minuten ab – verhindert lange "Reservierungen"
-  form.set("expires_at", String(Math.floor(Date.now() / 1000) + 30 * 60));
+  // Checkout läuft nach 35 Minuten ab (Stripe verlangt mind. 30 Minuten)
+  form.set("expires_at", String(Math.floor(Date.now() / 1000) + 35 * 60));
 
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
@@ -118,10 +118,13 @@ async function checkout(request, env, url) {
     },
     body: form,
   });
-  const data = await res.json().catch(() => ({}));
+  const raw = await res.text();
+  let data = {};
+  try { data = JSON.parse(raw); } catch {}
   if (!res.ok) {
-    console.error("Stripe-Fehler", JSON.stringify(data));
-    return json({ error: "Bezahlung konnte nicht gestartet werden: " + (data.error?.message || res.status) }, 502);
+    console.error("Stripe-Fehler", res.status, raw);
+    const msg = data.error?.message || raw.slice(0, 300) || res.status;
+    return json({ error: "Bezahlung konnte nicht gestartet werden: " + msg }, 502);
   }
   return json({ url: data.url });
 }
