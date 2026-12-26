@@ -214,13 +214,13 @@ Lieferung an: ${adresse}
 
 Ich verpacke das Bild sorgfältig und versende es versichert innerhalb von 5 Werktagen. Sobald es unterwegs ist, melde ich mich.
 
-Widerruf: Du kannst den Vertrag als Verbraucher innerhalb von 14 Tagen nach Erhalt widerrufen – z. B. online unter ${origin}/widerrufen.html oder per E-Mail an ${env.CONTACT_EMAIL}. Einzelheiten unten in der Widerrufsbelehrung.
+Widerruf: Du kannst den Vertrag als Verbraucher innerhalb von 14 Tagen nach Erhalt widerrufen – z. B. online unter ${origin}/widerrufen.html oder per E-Mail an ${env.MAIL_FROM}. Einzelheiten unten in der Widerrufsbelehrung.
 
 Herzliche Grüße
 Alissa Mämpel
 ${origin}
 
-Alissa Mämpel · Lohäckerstrasse 26 · 78078 Niedereschach · ${env.CONTACT_EMAIL}
+Alissa Mämpel · Lohäckerstrasse 26 · 78078 Niedereschach · ${env.MAIL_FROM}
 
 ======================================================================
 ${wb}
@@ -233,7 +233,7 @@ ${agb}
     to: c.email,
     subject: `Bestellbestätigung Nr. ${nr} – ${titel}`,
     text,
-    replyTo: env.CONTACT_EMAIL,
+    replyTo: env.MAIL_FROM,
   });
   // Kopie an Alissa
   await sendMail(env, {
@@ -265,7 +265,7 @@ async function widerruf(request, env, url) {
   const mailSent = await sendMail(env, {
     to: email,
     subject: "Eingangsbestätigung Ihres Widerrufs",
-    replyTo: env.CONTACT_EMAIL,
+    replyTo: env.MAIL_FROM,
     text: `Guten Tag ${name},
 
 hiermit bestätige ich den Eingang Ihrer Widerrufserklärung, die Sie über die Online-Widerrufsfunktion auf ${url.origin} abgegeben haben.
@@ -280,7 +280,7 @@ Ich melde mich in Kürze mit den weiteren Schritten (Rücksendung, Rückzahlung)
 
 Mit freundlichen Grüßen
 Alissa Mämpel
-Lohäckerstrasse 26 · 78078 Niedereschach · ${env.CONTACT_EMAIL}
+Lohäckerstrasse 26 · 78078 Niedereschach · ${env.MAIL_FROM}
 `,
   });
   await sendMail(env, {

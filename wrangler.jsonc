@@ -35,7 +35,7 @@
 		"SITE_NAME": "Alissa Mämpel",
 		"SHIPPING_COUNTRIES": "DE,AT",
 		"CONTACT_EMAIL": "kontakt@alissamaempel.com",
-		"MAIL_FROM": "kontakt@alissamaempel.com"
+		"MAIL_FROM": "shop@alissamaempel.com"
 	},
 	// E-Mail-Versand (Bestellbestätigung, Widerruf) über Cloudflare Email Service
 	"send_email": [
