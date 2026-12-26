@@ -1,8 +1,68 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Widerrufsbelehrung · Alissa Mämpel</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"></head>
+<title>Widerruf · Alissa Mämpel</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"></head>
 <body><header class="site"><a href="/" class="brand"><span class="name">Alissa Mämpel</span><span class="sub">Malerei</span></a><nav><a href="/">← Zur Galerie</a></nav></header>
 <main class="legal">
-<h1>Widerrufsbelehrung</h1>
+<h1>Widerruf</h1>
+
+<section class="w-online" id="vertrag-widerrufen">
+  <h2>Vertrag widerrufen</h2>
+  <p>Hier können Sie den Kauf einer fertigen Arbeit aus meinem Online-Shop direkt online widerrufen. Eine Begründung ist nicht erforderlich. Die Einzelheiten finden Sie unten in der Widerrufsbelehrung.</p>
+  <button type="button" class="buy" id="w-start">Vertrag widerrufen</button>
+  <form id="wf" class="wform" novalidate hidden>
+  <label for="w-name">Ihr Name *</label>
+  <input id="w-name" name="name" type="text" autocomplete="name" required maxlength="120">
+
+  <label for="w-vertrag">Welchen Vertrag möchten Sie widerrufen? *</label>
+  <textarea id="w-vertrag" name="vertrag" rows="3" required maxlength="600" placeholder="z. B. Titel des Bildes, Bestelldatum und/oder Bestellnummer aus der Bestellbestätigung"></textarea>
+
+  <label for="w-email">E-Mail-Adresse für die Eingangsbestätigung *</label>
+  <input id="w-email" name="email" type="email" autocomplete="email" required maxlength="200">
+
+  <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+
+  <button type="submit" class="buy" id="w-submit">Widerruf bestätigen</button>
+  <p class="w-err" id="w-err" hidden></p>
+</form>
+
+<div id="w-done" class="notice" hidden>
+  <h2 style="margin-top:0">Ihr Widerruf ist eingegangen</h2>
+  <p>Eingegangen am <strong id="d-zeit"></strong>.</p>
+  <p id="d-inhalt" style="white-space:pre-line"></p>
+  <p id="d-mail"></p>
+</div>
+
+
+</section>
+<script type="module">
+document.getElementById("w-start").addEventListener("click", (e) => { e.currentTarget.hidden = true; const fm = document.getElementById("wf"); fm.hidden = false; document.getElementById("w-name").focus(); });
+const f = document.getElementById("wf"), err = document.getElementById("w-err"), btn = document.getElementById("w-submit");
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  err.hidden = true;
+  if (!f.reportValidity()) return;
+  btn.disabled = true; btn.textContent = "Wird übermittelt …";
+  try {
+    const body = Object.fromEntries(new FormData(f));
+    const res = await fetch("/api/widerruf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({ error: "Serverfehler (" + res.status + ")" }));
+    if (!res.ok) throw new Error(data.error || "Fehler");
+    document.getElementById("d-zeit").textContent = data.eingang;
+    document.getElementById("d-inhalt").textContent = "Name: " + data.name + "\nVertrag: " + data.vertrag + "\nE-Mail: " + data.email;
+    document.getElementById("d-mail").textContent = data.mailSent
+      ? "Eine Eingangsbestätigung wurde an " + data.email + " gesendet."
+      : "Die Eingangsbestätigung per E-Mail wird Ihnen umgehend zugesandt.";
+    f.hidden = true;
+    document.getElementById("w-done").hidden = false;
+  } catch (e) {
+    err.textContent = e.message + " – Sie können den Widerruf auch per E-Mail an kontakt@alissamaempel.com erklären.";
+    err.hidden = false;
+    btn.disabled = false; btn.textContent = "Widerruf bestätigen";
+  }
+});
+</script>
+
+<h2 id="belehrung" class="big">Widerrufsbelehrung</h2>
+
 
 <p class="note">Das folgende Widerrufsrecht gilt nur für <strong>Verbraucher</strong> beim Kauf <strong>fertiger Arbeiten</strong> über den Online-Shop. Für Auftragsarbeiten und für Unternehmer besteht kein Widerrufsrecht (siehe unten).</p>
 
@@ -10,7 +70,7 @@
 <p>Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.</p>
 <p>Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem Sie oder ein von Ihnen benannter Dritter, der nicht der Beförderer ist, die Waren in Besitz genommen haben bzw. hat.</p>
 <p>Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (Alissa Mämpel, Lohäckerstrasse 26, 78078 Niedereschach, E-Mail: kontakt@alissamaempel.com) mittels einer eindeutigen Erklärung (z. B. ein mit der Post versandter Brief oder E-Mail) über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das beigefügte Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.</p>
-<p>Sie können Ihr Widerrufsrecht auch online unter <a href="/widerrufen.html">alissamaempel.com/widerrufen.html</a> (Schaltfläche „Vertrag widerrufen“ am Ende jeder Seite) ausüben. Wenn Sie diese Online-Funktion nutzen, übermitteln wir Ihnen auf einem dauerhaften Datenträger (z. B. durch eine E-Mail) unverzüglich eine Eingangsbestätigung mit Informationen zum Inhalt der Widerrufserklärung sowie dem Datum und der Uhrzeit ihres Eingangs.</p>
+<p>Sie können Ihr Widerrufsrecht auch online unter <a href="/widerruf.html">alissamaempel.com/widerruf.html</a> über die Schaltfläche „Vertrag widerrufen“ ausüben. Wenn Sie diese Online-Funktion nutzen, übermitteln wir Ihnen auf einem dauerhaften Datenträger (z. B. durch eine E-Mail) unverzüglich eine Eingangsbestätigung mit Informationen zum Inhalt der Widerrufserklärung sowie dem Datum und der Uhrzeit ihres Eingangs.</p>
 <p>Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.</p>
 
 <h2>Folgen des Widerrufs</h2>
@@ -36,5 +96,5 @@
 <p>(*) Unzutreffendes streichen.</p>
 </div>
 </main>
-<footer class="site"><span>© 2026 Alissa Mämpel</span><nav><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/agb.html">AGB &amp; Versand</a><a href="/widerruf.html">Widerrufsbelehrung</a><a href="/widerrufen.html" class="withdraw">Vertrag widerrufen</a></nav></footer>
+<footer class="site"><span>© 2026 Alissa Mämpel</span><nav><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/agb.html">AGB &amp; Versand</a><a href="/widerruf.html">Widerruf</a></nav></footer>
 </body></html>

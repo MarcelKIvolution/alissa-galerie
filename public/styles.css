@@ -101,3 +101,7 @@ footer.site .withdraw { font-weight: 600; color: var(--ink); }
 .d-legal a { color: inherit; }
 .intro .intro-sub { font-family: var(--sans); font-size: .95rem; margin-top: .8rem; max-width: none; }
 .d-legal.d-tax { margin: -.4rem 0 1rem; }
+.legal .w-online { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .4rem 1.4rem 1.4rem; margin: 1rem 0 2.5rem; }
+.legal .w-online .buy { margin-top: .4rem; }
+.legal h2.big { font-size: 1.7rem; margin-top: 2.5rem; }
+.wform[hidden], .buy[hidden], .notice[hidden] { display: none !important; }

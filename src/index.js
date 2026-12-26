@@ -214,7 +214,7 @@ Lieferung an: ${adresse}
 
 Ich verpacke das Bild sorgfältig und versende es versichert innerhalb von 5 Werktagen. Sobald es unterwegs ist, melde ich mich.
 
-Widerruf: Du kannst den Vertrag als Verbraucher innerhalb von 14 Tagen nach Erhalt widerrufen – z. B. online unter ${origin}/widerrufen.html oder per E-Mail an ${env.MAIL_FROM}. Einzelheiten unten in der Widerrufsbelehrung.
+Widerruf: Du kannst den Vertrag als Verbraucher innerhalb von 14 Tagen nach Erhalt widerrufen – z. B. online unter ${origin}/widerruf.html oder per E-Mail an ${env.MAIL_FROM}. Einzelheiten unten in der Widerrufsbelehrung.
 
 Herzliche Grüße
 Alissa Mämpel
@@ -330,6 +330,7 @@ async function legalText(env, origin, path) {
   const m = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
   return (m ? m[1] : html)
     .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<section class="w-online"[\s\S]*?<\/section>/gi, "")
     .replace(/<h1[^>]*>/gi, "\n").replace(/<\/h1>/gi, "\n" + "=".repeat(40) + "\n")
     .replace(/<h2[^>]*>/gi, "\n").replace(/<\/h2>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ").replace(/<\/(p|li|div)>/gi, "\n").replace(/<br\s*\/?>/gi, "\n")
